@@ -1,0 +1,26 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>🔒</title><style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,"Segoe UI",Tahoma;background:#0b0f17;color:#e6edf6;min-height:100vh}
+#lock{display:grid;place-items:center;min-height:100vh}#lock form{background:#121a26;padding:28px;border-radius:18px;width:min(340px,90vw);text-align:center;border:1px solid #1e2a3c}
+input{width:100%;padding:12px;border-radius:10px;border:1px solid #2a3a52;background:#0b0f17;color:#fff;font-size:16px;margin:12px 0;direction:ltr;text-align:center}
+button{background:#f0a020;color:#111;border:0;padding:12px 16px;border-radius:12px;font-weight:700;font-size:15px;cursor:pointer}
+#app{max-width:760px;margin:auto;padding:20px}header{display:flex;gap:14px;align-items:center;margin:10px 0 22px}header img{width:64px;height:64px;border-radius:16px}
+h1{margin:0;font-size:26px}header p{margin:4px 0 0;color:#8aa0b8;font-size:13px}section{background:#121a26;border:1px solid #1e2a3c;border-radius:16px;padding:16px 18px;margin:12px 0;line-height:1.8}
+h2{margin:0 0 6px;font-size:17px;color:#f0a020}.dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;background:none;border:0;padding:0}
+.g{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:center}.g b{display:block;font-size:24px;color:#3ddc84}.g span{font-size:12px;color:#8aa0b8}
+code{background:#0b0f17;padding:2px 6px;border-radius:6px;direction:ltr;display:inline-block}footer{color:#8aa0b8;font-size:12px;text-align:center;margin:20px 0}#err{color:#ff6b6b;font-size:13px;min-height:18px}
+</style></head><body><div id="lock"><form onsubmit="go(event)"><div style="font-size:40px">🔒</div><h1 style="font-size:20px">مساحة خاصة</h1>
+<input id="pw" type="password" placeholder="الباسورد" autocomplete="current-password"><button style="width:100%">افتح</button><div id="err"></div></form></div><div id="app" hidden></div>
+<script>
+let PW='';
+async function dec(buf,pw){const b=new Uint8Array(buf),e=new TextEncoder();
+const base=await crypto.subtle.importKey('raw',e.encode(pw),'PBKDF2',false,['deriveKey']);
+const k=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b.slice(0,16),iterations:300000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);
+return crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(16,28)},k,b.slice(28))}
+async function get(f){return (await fetch(f+'?'+Date.now())).arrayBuffer()}
+async function go(ev){ev.preventDefault();const pw=document.getElementById('pw').value,err=document.getElementById('err');err.textContent='...';
+try{const h=await dec(await get('page.bin'),pw);PW=pw;sessionStorage.p=pw;show(new TextDecoder().decode(h))}catch(x){err.textContent='الباسورد غلط';sessionStorage.removeItem('p')}}
+function show(h){document.getElementById('lock').remove();const a=document.getElementById('app');a.innerHTML=h;a.hidden=false;document.title='TradeBot'}
+async function grab(f,name){try{const d=await dec(await get(f),PW);const u=URL.createObjectURL(new Blob([d]));const l=document.createElement('a');l.href=u;l.download=name;l.click()}catch(x){alert('التحميل فشل')}}
+if(sessionStorage.p){document.getElementById('pw').value=sessionStorage.p;go(new Event('submit'))}
+</script></body></html>
